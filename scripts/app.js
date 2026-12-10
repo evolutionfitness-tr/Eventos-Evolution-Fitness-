@@ -41,6 +41,7 @@ function mapearElementos() {
   els.resumoConfirmado = document.getElementById('resumoConfirmado');
   els.nomeConfirmado = document.getElementById('nomeConfirmado');
   els.btnTrocarParticipante = document.getElementById('btnTrocarParticipante');
+  els.btnTrocarParticipanteResumo = document.getElementById('btnTrocarParticipanteResumo');
   els.btnWhatsAppItens = document.getElementById('btnWhatsAppItens');
   els.btnWhatsAppResumo = document.getElementById('btnWhatsAppResumo');
 }
@@ -195,12 +196,37 @@ function abrirModalEscolha(itemId, itemNome, restante) {
   });
 }
 
+/**
+ * Volta ao formulário de confirmação para corrigir a resposta.
+ * Reenviar com o mesmo telefone atualiza o registro existente
+ * (sem duplicar), e os itens já escolhidos são mantidos.
+ */
+function trocarResposta() {
+  if (estado.participante) {
+    els.inputNome.value = estado.participante.nome || '';
+    els.inputTelefone.value = estado.participante.telefone || '';
+    els.inputAcompanhantes.value = estado.participante.acompanhantes || 0;
+    els.inputObservacoes.value = estado.participante.observacoes || '';
+    const radio = document.querySelector(
+      `input[name="participa"][value="${estado.participante.participa ? 'sim' : 'nao'}"]`
+    );
+    if (radio) radio.checked = true;
+    atualizarPillsVisual();
+  }
+  els.secaoItens.classList.add('u-hidden');
+  els.resumoConfirmado.classList.add('u-hidden');
+  els.secaoConfirmacao.classList.remove('u-hidden');
+  els.secaoConfirmacao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function ligarEventosFormulario() {
   els.radiosParticipa.forEach((r) => r.addEventListener('change', atualizarPillsVisual));
   els.inputTelefone.addEventListener('input', (e) => {
     e.target.value = Helpers.formatarTelefone(e.target.value);
   });
   els.formConfirmacao.addEventListener('submit', aoEnviarConfirmacao);
+  if (els.btnTrocarParticipante) els.btnTrocarParticipante.addEventListener('click', trocarResposta);
+  if (els.btnTrocarParticipanteResumo) els.btnTrocarParticipanteResumo.addEventListener('click', trocarResposta);
 }
 
 async function iniciar() {

@@ -3,7 +3,7 @@
  * Cache básico "app shell" para permitir uso offline do Evolution Eventos.
  */
 
-const CACHE_NOME = 'evolution-eventos-v7';
+const CACHE_NOME = 'evolution-eventos-v8';
 
 const ARQUIVOS_APP_SHELL = [
   './index.html',
@@ -33,6 +33,9 @@ const ARQUIVOS_APP_SHELL = [
   './assets/icons/icon-192.svg',
   './assets/icons/icon-512.svg',
   './assets/icons/icon-maskable.svg',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/icon-maskable.png',
   './assets/images/evento-capa.svg',
   './assets/images/arraia-personagem.jpg',
   './assets/audio/tema-junino.mp3',
