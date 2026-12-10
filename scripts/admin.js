@@ -4,7 +4,9 @@
  *
  * NOTA DE SEGURANÇA: como esta é uma aplicação 100% front-end com
  * localStorage, esta senha é apenas uma barreira simples de acesso para a
- * equipe interna — não substitui autenticação real. Quando a camada
+ * equipe interna — não substitui autenticação real. A senha é criada pela
+ * equipe no primeiro acesso e guardada somente como hash SHA-256 neste
+ * aparelho; nenhuma senha padrão existe no código. Quando a camada
  * database.js migrar para Supabase, recomenda-se trocar este mecanismo por
  * Supabase Auth (login por e-mail/senha ou magic link).
  */
@@ -17,9 +19,9 @@ import { Toast } from '../utils/toast.js';
 import { Modal } from '../utils/modal.js';
 import { Storage } from './storage.js';
 
-const CHAVE_SENHA = 'adminSenha';
+const CHAVE_SENHA_HASH = 'adminSenhaHash';
+const CHAVE_SENHA_LEGADA = 'adminSenha';
 const CHAVE_SESSAO = 'adminSessaoAtiva';
-const SENHA_PADRAO = 'evolution2026';
 
 const estado = {
   eventoAtual: null,
@@ -34,6 +36,11 @@ function mapearElementos() {
   els.formLogin = document.getElementById('formLogin');
   els.inputSenha = document.getElementById('inputSenha');
   els.erroLogin = document.getElementById('erroLogin');
+  els.loginTitulo = document.getElementById('loginTitulo');
+  els.loginHint = document.getElementById('loginHint');
+  els.campoConfirmarSenha = document.getElementById('campoConfirmarSenha');
+  els.inputConfirmarSenha = document.getElementById('inputConfirmarSenha');
+  els.btnEntrar = document.getElementById('btnEntrar');
 
   els.menuBotoes = document.querySelectorAll('[data-secao-alvo]');
   els.secoes = document.querySelectorAll('[data-secao]');
@@ -56,24 +63,71 @@ function mapearElementos() {
 
 /* ==================== AUTENTICAÇÃO ==================== */
 
-function garantirSenhaInicial() {
-  if (!Storage.ler(CHAVE_SENHA)) {
-    Storage.gravar(CHAVE_SENHA, SENHA_PADRAO);
-  }
+async function sha256Hex(texto) {
+  const bytes = new TextEncoder().encode(texto);
+  const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/**
+ * Remove a senha antiga em texto claro, caso exista neste aparelho
+ * (versões anteriores a salvavam na chave 'adminSenha'). A senha pública
+ * antiga deixa de valer: o login passa a usar só o hash da chave nova.
+ */
+function limparSenhaLegada() {
+  Storage.remover(CHAVE_SENHA_LEGADA);
 }
 
 function estaAutenticado() {
   return sessionStorage.getItem(CHAVE_SESSAO) === 'true';
 }
 
+async function emModoCriacao() {
+  return Storage.ler(CHAVE_SENHA_HASH) === null;
+}
+
+async function prepararTelaLogin() {
+  const criar = await emModoCriacao();
+  els.loginTitulo.textContent = criar ? 'Criar senha de acesso' : 'Painel Administrativo';
+  els.loginHint.classList.toggle('u-hidden', !criar);
+  els.campoConfirmarSenha.classList.toggle('u-hidden', !criar);
+  els.inputConfirmarSenha.required = criar;
+  els.btnEntrar.textContent = criar ? 'Criar senha e entrar' : 'Entrar';
+  els.inputSenha.setAttribute('autocomplete', criar ? 'new-password' : 'current-password');
+}
+
 function ligarLogin() {
-  els.formLogin.addEventListener('submit', (e) => {
+  els.formLogin.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const senhaSalva = Storage.ler(CHAVE_SENHA, SENHA_PADRAO);
-    if (els.inputSenha.value === senhaSalva) {
+    els.erroLogin.classList.remove('is-visible');
+
+    if (await emModoCriacao()) {
+      const senha = els.inputSenha.value;
+      if (senha.length < 6) {
+        els.erroLogin.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
+        els.erroLogin.classList.add('is-visible');
+        return;
+      }
+      if (senha !== els.inputConfirmarSenha.value) {
+        els.erroLogin.textContent = 'As senhas não coincidem. Digite a mesma senha nos dois campos.';
+        els.erroLogin.classList.add('is-visible');
+        return;
+      }
+      Storage.gravar(CHAVE_SENHA_HASH, await sha256Hex(senha));
+      sessionStorage.setItem(CHAVE_SESSAO, 'true');
+      Toast.sucesso('Senha criada. Guarde-a bem: ela só existe neste aparelho.');
+      mostrarPainel();
+      return;
+    }
+
+    const hashSalvo = Storage.ler(CHAVE_SENHA_HASH);
+    if (hashSalvo && (await sha256Hex(els.inputSenha.value)) === hashSalvo) {
       sessionStorage.setItem(CHAVE_SESSAO, 'true');
       mostrarPainel();
     } else {
+      els.erroLogin.textContent = 'Senha incorreta. Tente novamente.';
       els.erroLogin.classList.add('is-visible');
       els.inputSenha.value = '';
     }
@@ -83,6 +137,46 @@ function ligarLogin() {
     sessionStorage.removeItem(CHAVE_SESSAO);
     location.reload();
   });
+}
+
+/* ==================== TROCA DE SENHA (SEGURANÇA) ==================== */
+
+function ligarTrocaSenha() {
+  const form = document.getElementById('formTrocarSenha');
+  if (!form) return;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const atual = document.getElementById('senhaAtual').value;
+    const nova = document.getElementById('senhaNova').value;
+    const confirmar = document.getElementById('senhaNovaConfirmar').value;
+    const hashSalvo = Storage.ler(CHAVE_SENHA_HASH);
+
+    if (!hashSalvo || (await sha256Hex(atual)) !== hashSalvo) {
+      Toast.erro('Senha atual incorreta.');
+      return;
+    }
+    if (nova.length < 6) {
+      Toast.erro('A nova senha precisa ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (nova !== confirmar) {
+      Toast.erro('A nova senha e a confirmação não coincidem.');
+      return;
+    }
+    Storage.gravar(CHAVE_SENHA_HASH, await sha256Hex(nova));
+    form.reset();
+    Toast.sucesso('Senha alterada com sucesso.');
+  });
+}
+
+function registrarServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .register('service-worker.js', { updateViaCache: 'none' })
+    .then((registro) => registro.update())
+    .catch(() => {
+      /* Falha silenciosa: o painel continua funcional sem SW. */
+    });
 }
 
 function mostrarPainel() {
@@ -375,6 +469,7 @@ async function inicializarPainel() {
   await carregarEventos();
   ligarSeletorEvento();
   ligarBuscaEExportacao();
+  ligarTrocaSenha();
 
   els.btnNovoItem.addEventListener('click', () => abrirModalItem());
 
@@ -383,10 +478,12 @@ async function inicializarPainel() {
 
 function iniciar() {
   mapearElementos();
-  garantirSenhaInicial();
+  limparSenhaLegada();
   ligarNavegacao();
   ligarLogin();
+  registrarServiceWorker();
 
+  prepararTelaLogin();
   if (estaAutenticado()) {
     mostrarPainel();
   }

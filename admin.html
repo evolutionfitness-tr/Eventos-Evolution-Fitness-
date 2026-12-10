@@ -68,15 +68,20 @@
 <div class="auth-screen" id="telaLogin">
   <div class="auth-card anim-scale-in">
     <div class="auth-card__logo"><img src="assets/logo/logo.svg" alt="Evolution Fitness Academia" /></div>
-    <h1 class="auth-card__title">Painel Administrativo</h1>
+    <h1 class="auth-card__title" id="loginTitulo">Painel Administrativo</h1>
     <p class="auth-card__subtitle">Evolution Eventos &middot; acesso restrito à equipe</p>
+    <p class="auth-card__subtitle u-hidden" id="loginHint">Primeiro acesso neste aparelho: crie uma senha só sua. Ela fica guardada só aqui, e ninguém mais consegue entrar no painel sem ela.</p>
     <form id="formLogin">
       <div class="field">
         <label for="inputSenha">Senha de acesso</label>
         <input type="password" id="inputSenha" required autofocus />
         <span class="field-error-msg" id="erroLogin">Senha incorreta. Tente novamente.</span>
       </div>
-      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+      <div class="field u-hidden" id="campoConfirmarSenha">
+        <label for="inputConfirmarSenha">Confirmar senha</label>
+        <input type="password" id="inputConfirmarSenha" autocomplete="new-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="btnEntrar">Entrar</button>
     </form>
   </div>
 </div>
@@ -92,6 +97,7 @@
       <button type="button" data-secao-alvo="dashboard" class="is-ativo">Dashboard</button>
       <button type="button" data-secao-alvo="itens">Itens do evento</button>
       <button type="button" data-secao-alvo="participantes">Participantes</button>
+      <button type="button" data-secao-alvo="seguranca">Segurança</button>
     </nav>
     <button type="button" class="btn btn-outline btn-sm" id="btnSair" style="margin-top: auto; border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.8);">Sair</button>
   </aside>
@@ -146,6 +152,27 @@
           <tbody id="tabelaParticipantesBody"></tbody>
         </table>
       </div>
+    </section>
+
+    <!-- ---------- SEGURANÇA ---------- -->
+    <section data-secao="seguranca" class="u-hidden">
+      <h2 class="section-title">Segurança</h2>
+      <form id="formTrocarSenha" class="card" style="max-width: 480px;">
+        <div class="field">
+          <label for="senhaAtual">Senha atual</label>
+          <input type="password" id="senhaAtual" required autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="senhaNova">Nova senha</label>
+          <input type="password" id="senhaNova" required minlength="6" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="senhaNovaConfirmar">Confirmar nova senha</label>
+          <input type="password" id="senhaNovaConfirmar" required minlength="6" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn btn-primary">Alterar senha</button>
+      </form>
+      <p style="max-width: 480px;">A senha fica guardada só neste aparelho. Se esquecer, será preciso limpar os dados do site neste aparelho — e isso também apaga os dados do app salvos nele, então guarde a senha com cuidado.</p>
     </section>
   </main>
 </div>

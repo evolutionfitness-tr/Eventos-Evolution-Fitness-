@@ -19,17 +19,19 @@ python3 -m http.server 8080
 # http://localhost:8080/admin.html      -> painel administrativo
 ```
 
-Para publicar no GitHub Pages, basta subir a pasta `eventos/` inteira para
-o repositório e ativar o Pages na branch desejada.
+Para publicar no GitHub Pages, basta ativar o Pages na branch desejada
+com a raiz do repositório — o site já está na raiz.
 
 ## Acesso administrativo
 
-Senha padrão: `evolution2026`
+Não há senha padrão. No primeiro acesso ao painel (`admin.html`) neste
+aparelho, a equipe cria a própria senha (confirmação, mínimo de 6
+caracteres). A senha fica guardada só como hash neste aparelho — nunca em
+texto claro — e pode ser trocada depois na aba **Segurança** do painel.
 
-A senha fica salva no `localStorage` do navegador (chave interna do
-sistema). Para trocá-la, edite o valor padrão em `scripts/admin.js`
-(constante `SENHA_PADRAO`) antes da primeira execução, ou implemente uma
-tela de troca de senha futuramente.
+Se a senha for esquecida, é preciso limpar os dados do site neste aparelho
+(e isso também apaga os dados do app salvos nele), então guarde-a com
+cuidado.
 
 > Nota: como o projeto ainda não tem um back-end, esta senha é uma barreira
 > simples de acesso para a equipe — não substitui autenticação real. Ao
